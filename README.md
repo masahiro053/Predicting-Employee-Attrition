@@ -72,7 +72,7 @@ gantt
 | 02 | Done | S6E12: 3 Pairs Carry 3/4 of Pair Gain | Georgy Mamarin (`@georgymamarin`) | 全351ペアのうち上位3ペアが相互作用利得の約74%を占めるという知見。GLM専用ペア設計の根拠 | [url](https://www.kaggle.com/code/georgymamarin/s6e12-lb-0-83733-3-pairs-carry-3-4-of-pair-gain) |
 | 03 | Done | S6E12 Starter: EDA, Baselines & OOF Bank | Asterios Panoras (`@asteriospanoras`) | EDAからベースライン構築、OOF/Testアーティファクト保存までの綺麗なワークフロー構成 | [url](https://www.kaggle.com/code/asteriospanoras/s6e12-starter-eda-baselines-oof-bank) |
 
-## Memo
+## 2026-12-01
 ### 効いたこと・重要仮説
 * **浅い木（`num_leaves=3〜4`）が最強**: ほぼ加法的なデータ構造のため、深い木（31 leaves等）はノイズを拾ってCVが落ちる。
 * **GLM-Start Boosting**: 線形モデルで加法成分と厳選ペアを一気に当てておき、浅いGBDTで残差だけを拾う2段階構成が単体モデルとして非常に強い。
@@ -87,3 +87,24 @@ gantt
 - [ ] Kaggle上で公開Notebookを実行し、実測のCV / LBスコアを `result`・`Models`・タイトルに反映
 - [ ] 保存した `oof_glm_boost.npy` をベースに、Staircase Sparse GLM・Shallow XGBoost・RealMLPを追加
 - [ ] 標準化Logitを用いた正則化Logistic Stack（Nested CV）および100% Refitブレンドを検証
+
+--
+
+# 2026-12-02 Kaggle日記（Playground Series S6E12）
+
+## 実施したこと
+- **上位解法と戦略の整理**: Staircase構造の重要性や、Originalデータ追加・5-Fold/10-Fold混在スタッキングの罠を確認。
+- **モデル追加方針の決定**: 既存LGBM（5-Fold, seed=42）と同一基盤で、まずは多様性の大きい **PyTorch NN** を優先実装することに決定。
+- **PyTorch GLM-Start Residual MLPの実装**:
+  - 既存と同じ5-Fold＋Nested OOF TE＋Stage 1 GLMを基盤に、出力層ゼロ初期化のResidual MLPとFold別Plattキャリブレーションを実装。
+  - 後段スタック用にLogit空間のOOF/Testを保存する構成とした。
+- **UI統一 ＆ タイトル検討**: 既存LGBM Notebookと配色・HTMLデザインを統一し、シリーズ感のあるタイトル案を作成。
+
+## 学び・気づき
+- **GLM-StartはNNでも有効**: 出力層をゼロ初期化してGLMのLogitに足し込むことで、加法的ベースを壊さず非線形残差の学習に集中できる。
+- **Fold一致のOOF管理が鍵**: 早い段階で複数ファミリーの5-Fold OOFを揃えることで、相関とブレンド効果を安全に検証できる。
+
+## Next Action
+- [ ] PyTorch NN NotebookをGPUで実行し、CV/LBを記録してタイトルを確定
+- [ ] 既存LGBMとNNのOOFをLogit空間でブレンドし、相関とCV改善幅を確認
+- [ ] 同5-Fold基盤で **GLM-Start XGBoost / CatBoost** を追加
