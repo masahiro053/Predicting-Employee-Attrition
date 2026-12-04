@@ -95,16 +95,36 @@ gantt
 ## 実施したこと
 - **上位解法と戦略の整理**: Staircase構造の重要性や、Originalデータ追加・5-Fold/10-Fold混在スタッキングの罠を確認。
 - **モデル追加方針の決定**: 既存LGBM（5-Fold, seed=42）と同一基盤で、まずは多様性の大きい **PyTorch NN** を優先実装することに決定。
-- **PyTorch GLM-Start Residual MLPの実装**:
+- **PyTorch GLM-Start Residual MLPの実装 ＆ 実行**:
   - 既存と同じ5-Fold＋Nested OOF TE＋Stage 1 GLMを基盤に、出力層ゼロ初期化のResidual MLPとFold別Plattキャリブレーションを実装。
   - 後段スタック用にLogit空間のOOF/Testを保存する構成とした。
-- **UI統一 ＆ タイトル検討**: 既存LGBM Notebookと配色・HTMLデザインを統一し、シリーズ感のあるタイトル案を作成。
+  - **スコア結果**: 単体 **`0.83709`** を達成（既存LGBM `0.83771` に迫る精度で、多様性枠として十分有効な水準）。
+- **UI統一 ＆ タイトル決定**: 既存LGBM Notebookと配色・HTMLデザインを統一し、スコアを反映したタイトル案を整理。
 
 ## 学び・気づき
-- **GLM-StartはNNでも有効**: 出力層をゼロ初期化してGLMのLogitに足し込むことで、加法的ベースを壊さず非線形残差の学習に集中できる。
+- **GLM-StartはNNでも有効**: 出力層をゼロ初期化してGLMのLogitに足し込むことで、加法的ベースを壊さず非線形残差の学習に集中でき、単体でも高い精度が出た。
 - **Fold一致のOOF管理が鍵**: 早い段階で複数ファミリーの5-Fold OOFを揃えることで、相関とブレンド効果を安全に検証できる。
 
 ## Next Action
-- [ ] PyTorch NN NotebookをGPUで実行し、CV/LBを記録してタイトルを確定
-- [ ] 既存LGBMとNNのOOFをLogit空間でブレンドし、相関とCV改善幅を確認
+- [x] PyTorch NN Notebookを実行し、スコア（`0.83709`）を記録
+- [ ] 既存LGBM（`0.83771`）とNN（`0.83709`）のOOFをLogit空間でブレンドし、相関とCV改善幅を確認
+- [ ] 同5-Fold基盤で **GLM-Start XGBoost / CatBoost** を追加
+
+# 2026-12-04 Kaggle日記（Playground Series S6E12）
+
+## 実施したこと
+- **PyTorch GLM-Start Residual MLP（v1）の結果確認**
+  - 単体スコア **`0.83709`** を達成（既存LGBM `0.83771` に迫る精度で、アンサンブルの多様性枠として十分機能する水準）。
+- **Notebook v2（PLR + Multi-Seed）の設計・実装**
+  - **Periodic Embeddings（PLR）の導入**: 数値・TE特徴量を学習可能な周期関数（$\sin / \cos$）で埋め込む層を追加し、NN単体でもStaircase構造の急峻な境界を捉えられるよう強化。
+  - **Multi-Seed Averaging**: 各Foldで3シード（計15モデル）を学習してLogit平均を取る構成にし、NN特有の分散を抑制。
+  - **UI・診断可視化の強化**: 4パネルの残差分析プロット（`NN Logit - GLM Logit` の分布・リスク帯別の補正量）と、5-Fold一致OOF（`oof_plr_nn_logit.npy`）の活用を訴求するInsight Boxを追加。
+
+## 学び・気づき
+- **PLRによる表現力向上**: 滑らかな関数しか近似しにくいMLPの弱点をPeriodic Embeddingsで補うことで、合成データ特有の階段境界への適応が期待できる。
+- **可視化による説得力**: ゼロ初期化からスタートしたNNが「どのリスク帯の予測をどれだけ非線形に補正したか」を可視化することで、Notebookの分析価値が上がる。
+
+## Next Action
+- [ ] v2（PLR + 3-Seed ResMLP）をGPUで実行し、`0.83709` からの伸び幅を確認
+- [ ] 既存LGBM（`0.83771`）とNNのOOFをLogit空間でブレンドし、相関係数とCV改善幅を検証
 - [ ] 同5-Fold基盤で **GLM-Start XGBoost / CatBoost** を追加
